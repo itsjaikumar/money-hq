@@ -12,6 +12,8 @@
   const TZ = "Asia/Kolkata";
   const METHOD_LABEL = { upi: "UPI", card: "Card", netbanking: "Bank transfer", atm: "ATM", cash: "Cash", other: "Other" };
   const SOURCE_LABEL = { sms: "From bank SMS", email: "From email", manual: "Added by you" };
+  // The iPhone Shortcut forwards only texts that mention an amount, so personal messages stay on the phone.
+  const SMS_FILTER = String.raw`(?i)\b(rs\.?|inr) ?[0-9]|₹ ?[0-9]|debited by [0-9]`;
   const ICON = {
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
@@ -520,16 +522,42 @@
   }
 
   function openSettings() {
+    const copyable = { url: `${cfg.supabaseUrl}/functions/v1/ingest-sms`, token: "", filter: SMS_FILTER };
+    const copyRow = (key, label, shown) => `<li><button type="button" class="copy" data-copy="${key}">
+      <span><strong>${label}</strong><small data-shown>${esc(shown)}</small></span><span class="link">Copy</span></button></li>`;
+
     openSheet(`
       <div class="sheet-body">
         ${sheetHead("Settings")}
         <div><p class="muted">Logged in as</p><p><strong>${esc(state.session.user.email)}</strong></p></div>
         <div><h3>Bank SMS</h3>
           <p class="muted">Bank texts reach the app through a Shortcut on your iPhone. Each one is read,
-          categorised and added here within a few seconds.</p></div>
+          categorised and added here within a few seconds. The Shortcut needs these three:</p></div>
+        <ul class="list">
+          ${copyRow("url", "Address", copyable.url)}
+          ${copyRow("token", "Token", "Loading…")}
+          ${copyRow("filter", "Filter", copyable.filter)}
+        </ul>
         <div class="actions"><button type="button" class="danger" data-signout>Log out</button></div>
         <p class="fine">money-hq · private to you</p>
       </div>`, (root) => {
+      const tokenRow = root.querySelector('[data-copy="token"]');
+      tokenRow.disabled = true;
+      // Fetched now rather than on tap: iOS only allows copying straight from the tap itself.
+      db.functions.invoke("ingest-sms", { method: "GET" }).then(({ data, error }) => {
+        const ok = !error && data && data.token;
+        if (ok) copyable.token = data.token;
+        tokenRow.disabled = !ok;
+        tokenRow.querySelector("[data-shown]").textContent = ok ? "Hidden · tap to copy" : "Couldn't load it";
+      });
+
+      root.querySelectorAll("[data-copy]").forEach((row) => row.addEventListener("click", () => {
+        const label = row.querySelector("strong").textContent;
+        navigator.clipboard.writeText(copyable[row.dataset.copy]).then(
+          () => toast(`${label} copied`),
+          () => toast("Couldn't copy. Try again."),
+        );
+      }));
       root.querySelector("[data-signout]").addEventListener("click", async () => {
         await db.auth.signOut();
       });

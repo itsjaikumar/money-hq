@@ -238,6 +238,18 @@ h2 {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px;
   white-space: pre-wrap; word-break: break-word;
 }
+.sheet-body .list { background: var(--surface-2); }
+.copy {
+  display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+  width: 100%; padding: 12px 14px; border: 0; background: transparent; text-align: left;
+}
+.copy > span:first-child { min-width: 0; }
+.copy small {
+  display: block; color: var(--muted); font-size: 13px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.copy .link { font-size: 15px; }
+.copy:disabled { opacity: .5; }
 .actions { display: flex; justify-content: space-between; gap: 12px; }
 .actions .primary { flex: 1; }
 

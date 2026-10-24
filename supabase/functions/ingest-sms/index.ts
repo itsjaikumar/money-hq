@@ -3,6 +3,9 @@
 //
 // POST  { "text": "<sms body>", "sender": "<optional>", "received_at": "<optional ISO time>" }
 // Header  x-ingest-token: <INGEST_TOKEN>
+//
+// GET with my login (from the app's Settings) returns the token, so I can paste it into the
+// Shortcut on the phone instead of typing it.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseSms } from "./parse.ts";
 import { categorise } from "./categorise.ts";
@@ -15,7 +18,18 @@ const db = createClient(
 const INGEST_TOKEN = Deno.env.get("INGEST_TOKEN") ?? "";
 const OWNER = Deno.env.get("OWNER_USER_ID") ?? "";
 
+// Only the app may read the token from a browser. Update this if the app moves to another address.
+const APP_ORIGIN = "https://money-hq.jayakumarreddyvja.workers.dev";
+const CORS = {
+  "Access-Control-Allow-Origin": APP_ORIGIN,
+  "Access-Control-Allow-Methods": "GET",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+  "Vary": "Origin",
+};
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method === "GET") return shareToken(req);
   if (req.method !== "POST") return reply(405, { error: "Use POST" });
   if (!INGEST_TOKEN || !OWNER) return reply(500, { error: "Server not configured yet" });
   if (!sameSecret(req.headers.get("x-ingest-token") ?? "", INGEST_TOKEN)) {
@@ -93,10 +107,19 @@ Deno.serve(async (req) => {
   });
 });
 
-function reply(status: number, body: Record<string, unknown>): Response {
+async function shareToken(req: Request): Promise<Response> {
+  if (!INGEST_TOKEN || !OWNER) return reply(500, { error: "Server not configured yet" }, CORS);
+  const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return reply(401, { error: "Log in first" }, CORS);
+  const { data, error } = await db.auth.getUser(jwt);
+  if (error || data.user?.id !== OWNER) return reply(401, { error: "Log in first" }, CORS);
+  return reply(200, { token: INGEST_TOKEN }, { ...CORS, "Cache-Control": "no-store" });
+}
+
+function reply(status: number, body: Record<string, unknown>, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
   });
 }
 
