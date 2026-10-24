@@ -35,7 +35,8 @@ const IGNORE: [RegExp, string][] = [
 const BALANCE_CLAUSE =
   /\b(?:(?:avl\.?|avbl\.?|available|total|current|closing|ledger)\s*)?(?:bal(?:ance)?|credit limit|limit)\b\s*(?:is\s*)?[:\-]?\s*(?:rs\.?|inr|₹)?\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?/gi;
 
-const AMOUNT = /(rs\.?|inr|₹|usd|cad|eur|gbp|aed|sgd)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i;
+// The lookbehind stops "hours 5" from reading as "rs 5".
+const AMOUNT = /(?<![a-z])(rs\.?|inr|₹|usd|cad|eur|gbp|aed|sgd)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i;
 
 const DEBIT_WORDS =
   /\b(debited|debit|spent|paid|sent|withdrawn|withdrawal|purchase|deducted|charged|txn of|transaction of)\b/i;
