@@ -8,9 +8,10 @@ It installs on my iPhone's home screen as a web app, and only my login can open 
 - **Bank SMS** — an iPhone Shortcuts automation forwards each transaction text to the backend as it arrives.
 - **Gmail** — subscription receipts and bank emails, checked daily.
 - **IBKR** — a daily portfolio snapshot through the Flex Web Service (read-only token).
-- **Supabase** (free tier, Mumbai region) — Postgres database, email-code login, server functions and
+- **Supabase** (free tier, Singapore region) — Postgres database, password login, server functions and
   scheduled jobs. Row-level security locks every table to my account.
-- **Cloudflare Pages** (free) — hosts the app itself.
+- **Cloudflare Workers** (free) — serves the app's files from `web/` (see `wrangler.jsonc`). Every push to
+  `main` redeploys it.
 
 ## Stages
 
