@@ -1,0 +1,20 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.vite/
+
+# Secrets and local config: never commit these
+.env
+.env.*
+!.env.example
+*.local
+supabase/.temp/
+supabase/.branches/
+.wrangler/
+
+# Editor and OS
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
